@@ -29,7 +29,16 @@ class File
     public static function append($file, $data)
     {
         $fp = fopen($file, 'a');
-        fwrite($fp, $data);
+
+        // We need to lock the file to prevent multiple processes from writing to it at the same time
+        if (flock($fp, LOCK_EX)) {
+            fwrite($fp, $data);
+            fflush($fp);
+            flock($fp, LOCK_UN);
+        } else {
+            throw new \Exception("Could not acquire lock to write to file: $file");
+        }
+
         fclose($fp);
     }
 
